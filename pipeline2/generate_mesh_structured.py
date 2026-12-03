@@ -40,9 +40,14 @@ def generate_structured_mesh(input_fname, output_fname, z_bnds):
     print("(nx, ny, nz) = ({0}, {1}, {2})".format(*data.shape) )
 
     z_bnds_mm = [z_bnds[0]*h[2], z_bnds[1]*h[2]]
+    #The box spans only the cropped slab [zmin*hz, zmax*hz], so z must be divided
+    #into (zmax - zmin) cells to keep them the same size as in x and y. Using
+    #data.shape[2] here would squeeze nz cells into the slab, making them finer
+    #in z by a factor nz/(zmax - zmin).
+    divisions = [data.shape[0], data.shape[1], z_bnds[1] - z_bnds[0]]
     points = [dl.Point(0.0, 0.0, z_bnds_mm[0]),
               dl.Point(data.shape[0]*h[0], data.shape[1]*h[1],z_bnds_mm[1]) ]
-    outer_mesh = dl.BoxMesh.create(points, data.shape, dl.cpp.mesh.CellType.Type.tetrahedron)
+    outer_mesh = dl.BoxMesh.create(points, divisions, dl.cpp.mesh.CellType.Type.tetrahedron)
     mask = dl.MeshFunction('size_t', outer_mesh, 3)
     np_mask = data > 0
 
