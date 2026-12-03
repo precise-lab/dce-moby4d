@@ -15,16 +15,19 @@ class CartesianGridResampler:
             offset = np.zeros(3)
             self.B = [self._getB(offset)]
         elif subsampling == 1:
-            oxyz = [self.h[i]*np.array([-0.5/np.sqrt(3.), 0.5/np.sqrt(3.)]) for i in range(3)] 
-            OX, OY, OZ = np.meshgrid(*oxyz)
+            oxyz = [self.h[i]*np.array([-0.5/np.sqrt(3.), 0.5/np.sqrt(3.)]) for i in range(3)]
+            OX, OY, OZ = np.meshgrid(*oxyz, indexing='ij')
             offsets = np.hstack([np.reshape(OXYZ,  (OXYZ.size,1)) for OXYZ in [OX, OY, OZ]])
 
-            self.B = [self._getB(offsets[i,:]) for i in range(1,offsets.shape[0])]
- 
+            #All 8 corners of the 2-point Gauss rule are averaged.
+            self.B = [self._getB(offsets[i,:]) for i in range(offsets.shape[0])]
+
 
     def _getB(self,  offset):
         xyz = [self.fov[i,0]+offset[i] + np.linspace(.5, (self.N[i]-.5), self.N[i])*self.h[i] for i in range(3)]
-        XX, YY, ZZ = np.meshgrid(*xyz)
+        #indexing='ij' so that the point ordering matches the (Nx, Ny, Nz)
+        #reshape in __call__; the default 'xy' would transpose x and y.
+        XX, YY, ZZ = np.meshgrid(*xyz, indexing='ij')
         points = np.hstack([np.reshape(XYZ, (XYZ.size,1)) for XYZ in [XX,YY,ZZ] ])
 
         return hp.assemblePointwiseObservation(self.Vh, points)
